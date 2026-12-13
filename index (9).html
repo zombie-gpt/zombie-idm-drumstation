@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZOMBIE IDM DRUMSTATION</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #080800;
+      --fg: #ffff00;
+      --fg-dim: #aaaa00;
+      --accent: #ffff00;
+      --grid: #222200;
+      --active: #ffff00;
+      --playhead: #ffaa00;
+      --alert: #ff4400;
+      --muted: #333300;
+      --meter-bg: #181800;
+    }
+
+    [data-theme="red"] {
+      --bg: #000000;
+      --panel: #0a0000;
+      --fg: #ff1e1e;
+      --fg-dim: #990000;
+      --accent: #ff1e1e;
+      --grid: #220000;
+      --active: #ff1e1e;
+      --playhead: #ff6600;
+      --alert: #ffaa00;
+      --muted: #440000;
+      --meter-bg: #1a0000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Courier New", Courier, monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.25rem 0.85rem 2.5rem;
+      user-select: none;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1rem;
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .header-top {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      position: relative;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      border: 1px solid var(--fg);
+      background: var(--panel);
+    }
+
+    .theme-switch button {
+      border: none;
+      padding: 0.28rem 0.6rem;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+    }
+
+    .theme-switch button + button {
+      border-left: 1px solid var(--fg);
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      letter-spacing: 0.18em;
+      margin-bottom: 0.2rem;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 0.72rem;
+      color: var(--fg-dim);
+      letter-spacing: 0.1em;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    /* Top Transport & Randomizer Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--fg);
+      padding: 0.65rem;
+      background: var(--panel);
+    }
+
+    button {
+      background: transparent;
+      color: var(--fg);
+      border: 1px solid var(--fg);
+      padding: 0.42rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+      text-transform: uppercase;
+    }
+
+    button:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    button.active {
+      background: var(--fg);
+      color: var(--bg);
+      font-weight: bold;
+    }
+
+    button.warn-btn {
+      border-color: var(--playhead);
+      color: var(--playhead);
+    }
+
+    button.warn-btn:hover,
+    button.warn-btn.active {
+      background: var(--playhead);
+      color: var(--bg);
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .tempo-box {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      border: 1px solid var(--fg);
+      padding: 0.32rem 0.6rem;
+    }
+
+    .tempo-box label {
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100px;
+      height: 4px;
+      background: var(--muted);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 14px;
+      background: var(--fg);
+      cursor: pointer;
+      border-radius: 0;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 14px;
+      background: var(--fg);
+      cursor: pointer;
+      border: none;
+      border-radius: 0;
+    }
+
+    #bpm-display {
+      min-width: 2.3rem;
+      text-align: right;
+      font-size: 0.8rem;
+      font-weight: bold;
+    }
+
+    /* Permutation & Synthesis Morph Section */
+    .panel-box {
+      border: 1px solid var(--fg);
+      padding: 0.75rem 0.85rem;
+      background: var(--panel);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 0.45rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .panel-header span.tag {
+      color: var(--playhead);
+    }
+
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .param-cell {
+      border: 1px solid var(--muted);
+      padding: 0.45rem 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .param-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+    }
+
+    .param-val {
+      color: var(--playhead);
+      font-weight: bold;
+    }
+
+    .param-cell input[type="range"] {
+      width: 100%;
+    }
+
+    .perm-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+      align-items: center;
+    }
+
+    /* Step Sequencer Matrix */
+    .machine {
+      width: 100%;
+      border: 1px solid var(--fg);
+      padding: 0.85rem;
+      background: var(--bg);
+    }
+
+    .channel {
+      display: grid;
+      grid-template-columns: 112px 54px 1fr;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    .channel:last-child {
+      margin-bottom: 0;
+    }
+
+    .channel-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-align: right;
+      padding-right: 0.25rem;
+      cursor: pointer;
+    }
+
+    .channel-label:hover .ch-name {
+      color: var(--playhead);
+      text-decoration: underline;
+    }
+
+    .channel-label .dna {
+      display: block;
+      font-size: 0.56rem;
+      color: var(--fg-dim);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .channel-label .fx {
+      display: block;
+      font-size: 0.56rem;
+      color: var(--playhead);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ch-btns {
+      display: flex;
+      gap: 3px;
+    }
+
+    .mini-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      font-size: 0.62rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-btn.muted {
+      background: var(--alert);
+      border-color: var(--alert);
+      color: var(--bg);
+      font-weight: bold;
+    }
+
+    .mini-btn.soloed {
+      background: var(--playhead);
+      border-color: var(--playhead);
+      color: var(--bg);
+      font-weight: bold;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+    }
+
+    .step {
+      aspect-ratio: 1;
+      background: var(--grid);
+      border: 1px solid var(--fg-dim);
+      cursor: pointer;
+      transition: background 0.06s, border-color 0.06s, transform 0.05s;
+      min-height: 22px;
+      position: relative;
+    }
+
+    .step.on {
+      background: var(--active);
+      border-color: var(--active);
+    }
+
+    .step.accent {
+      background: var(--playhead);
+      border-color: #ffffff;
+    }
+
+    .step.playhead {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 1px #ffffff, inset 0 0 6px var(--playhead);
+    }
+
+    .step:nth-child(4n+1) {
+      border-left-width: 2px;
+      border-left-color: var(--fg);
+    }
+
+    /* Master Bus Compressor & Brickwall Limiter */
+    .master-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 220px;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    .bus-block {
+      border: 1px solid var(--muted);
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .bus-title {
+      font-size: 0.68rem;
+      color: var(--playhead);
+      letter-spacing: 0.1em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 0.3rem;
+    }
+
+    .meter-panel {
+      border: 1px solid var(--fg);
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.45rem;
+      background: #030300;
+    }
+
+    .meter-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: var(--meter-bg);
+      border: 1px solid var(--fg-dim);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--fg);
+      transition: width 0.04s linear;
+    }
+
+    .meter-fill.gr {
+      background: var(--playhead);
+      float: right;
+    }
+
+    .meter-fill.lim {
+      background: var(--alert);
+      float: right;
+    }
+
+    .randomizer-info {
+      font-size: 0.7rem;
+      color: var(--fg-dim);
+      min-height: 1.2em;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .footer {
+      font-size: 0.68rem;
+      color: var(--fg-dim);
+      letter-spacing: 0.05em;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 780px) {
+      .master-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .channel {
+        grid-template-columns: 82px 48px 1fr;
+        gap: 0.35rem;
+      }
+      .channel-label {
+        font-size: 0.65rem;
+      }
+      .mini-btn {
+        width: 21px;
+        height: 21px;
+        font-size: 0.58rem;
+      }
+      .step {
+        min-height: 16px;
+      }
+      button {
+        padding: 0.35rem 0.55rem;
+        font-size: 0.68rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>ZOMBIE IDM DRUMSTATION</h1>
+      <div class="theme-switch" role="group" aria-label="Color layout switcher">
+        <button id="theme-yellow" class="active" type="button">ACID YELLOW</button>
+        <button id="theme-red" type="button">ZOMBIE RED</button>
+      </div>
+    </div>
+    <div class="subtitle">FM METALLIC PERCUSSION · TRANSIENT SHAPER · VOICE PERMUTATION · MASTER COMP + LIMITER</div>
+  </header>
+
+  <main class="shell">
+    <!-- Transport & Global Controls -->
+    <div class="controls">
+      <button id="btn-play">Play</button>
+      <button id="btn-stop">Stop</button>
+      <button id="btn-clear">Clear</button>
+      <button id="btn-idm-rand" class="warn-btn">IDM Randomizer</button>
+      <button id="btn-reset-all">Reset DNA & FX</button>
+      <div class="tempo-box">
+        <label for="tempo">BPM</label>
+        <input type="range" id="tempo" min="60" max="220" value="138" />
+        <span id="bpm-display">138</span>
+      </div>
+    </div>
+
+    <!-- Sound Permutation & Glitch Synthesis Macros -->
+    <section class="panel-box">
+      <div class="panel-header">
+        <span>SOUND PERMUTATION &amp; GLITCH SYNTHESIS</span>
+        <span class="tag" id="drift-status">HIT DRIFT: ON</span>
+      </div>
+      <div class="macro-grid">
+        <div class="param-cell">
+          <div class="param-top">
+            <span>TRANSIENT / SNAP</span>
+            <span class="param-val" id="val-transient">75%</span>
+          </div>
+          <input type="range" id="macro-transient" min="0" max="150" value="75" />
+        </div>
+        <div class="param-cell">
+          <div class="param-top">
+            <span>METALLIC / FM INDEX</span>
+            <span class="param-val" id="val-metallic">80%</span>
+          </div>
+          <input type="range" id="macro-metallic" min="0" max="150" value="80" />
+        </div>
+        <div class="param-cell">
+          <div class="param-top">
+            <span>DECAY GRIT / DRIVE</span>
+            <span class="param-val" id="val-grit">65%</span>
+          </div>
+          <input type="range" id="macro-grit" min="0" max="150" value="65" />
+        </div>
+        <div class="param-cell">
+          <div class="param-top">
+            <span>HIT PERMUTATION DRIFT</span>
+            <span class="param-val" id="val-drift">35%</span>
+          </div>
+          <input type="range" id="macro-drift" min="0" max="100" value="35" />
+        </div>
+      </div>
+      <div class="perm-actions">
+        <button id="btn-perm-voices">Permutate Voices</button>
+        <button id="btn-perm-pattern">Permutate Pattern</button>
+        <button id="btn-toggle-drift" class="active">Hit Drift: ON</button>
+        <button id="btn-reset-fx">Reset Channel FX</button>
+      </div>
+    </section>
+
+    <!-- 8-Channel x 16-Step Matrix -->
+    <section class="machine" id="machine"></section>
+
+    <div class="randomizer-info" id="fx-info">
+      Click step: ON → ACCENT (bright) → OFF · Click channel name to audition &amp; micro-mutate
+    </div>
+
+    <!-- Master Bus Compressor & Brickwall Limiter -->
+    <section class="panel-box">
+      <div class="panel-header">
+        <span>MASTER BUS DYNAMICS (ALL CHANNELS ROUTED TO MASTER)</span>
+        <span class="tag" id="limiter-status">LIMITER: ACTIVE (-1.0 dB)</span>
+      </div>
+      <div class="master-grid">
+        <!-- Master Compressor -->
+        <div class="bus-block">
+          <div class="bus-title">
+            <span>BUS COMPRESSOR</span>
+            <span id="comp-summary">-18dB / 6:1</span>
+          </div>
+          <div class="param-top">
+            <span>THRESHOLD</span>
+            <span class="param-val" id="val-comp-thresh">-18 dB</span>
+          </div>
+          <input type="range" id="comp-thresh" min="-42" max="0" step="1" value="-18" />
+
+          <div class="param-top">
+            <span>RATIO</span>
+            <span class="param-val" id="val-comp-ratio">6.0 : 1</span>
+          </div>
+          <input type="range" id="comp-ratio" min="1" max="20" step="0.5" value="6" />
+
+          <div class="param-top">
+            <span>MAKEUP GAIN</span>
+            <span class="param-val" id="val-comp-makeup">+4.0 dB</span>
+          </div>
+          <input type="range" id="comp-makeup" min="0" max="18" step="0.5" value="4" />
+        </div>
+
+        <!-- Master Brickwall Limiter & Output -->
+        <div class="bus-block">
+          <div class="bus-title">
+            <span>BRICKWALL LIMITER</span>
+            <button id="btn-limiter-toggle" class="mini-btn active" style="width:auto;padding:0 6px;height:18px;">ON</button>
+          </div>
+          <div class="param-top">
+            <span>CEILING</span>
+            <span class="param-val" id="val-lim-ceil">-1.0 dB</span>
+          </div>
+          <input type="range" id="lim-ceil" min="-12" max="-0.1" step="0.1" value="-1.0" />
+
+          <div class="param-top">
+            <span>BUS SATURATION</span>
+            <span class="param-val" id="val-bus-sat">25%</span>
+          </div>
+          <input type="range" id="bus-sat" min="0" max="100" step="1" value="25" />
+
+          <div class="param-top">
+            <span>MASTER OUTPUT</span>
+            <span class="param-val" id="val-master-out">85%</span>
+          </div>
+          <input type="range" id="master-out" min="0" max="120" step="1" value="85" />
+        </div>
+
+        <!-- Real-Time Gain Reduction & Peak Meters -->
+        <div class="meter-panel">
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>COMP GR</span>
+              <span id="meter-comp-text">0.0 dB</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill gr" id="meter-comp-bar"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>LIMITER GR</span>
+              <span id="meter-lim-text">0.0 dB</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill lim" id="meter-lim-bar"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>MASTER PEAK</span>
+              <span id="meter-peak-text">-inf dB</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="meter-peak-bar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">
+      8 channels · 16 steps · Inharmonic FM &amp; Metallic Web Audio DSP · Master Bus Comp + Brickwall Limiter<br />
+      Spacebar: Play/Stop · Step states: 0 (Off) → 1 (Hit) → 2 (Accent +1.45x Transient/Drive)
+    </div>
+  </main>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // Configuration & Default Voice Synthesis DNA
+    // ─────────────────────────────────────────────
+    const CHANNELS = [
+      { id: "bd", name: "BD" },
+      { id: "sd", name: "SD" },
+      { id: "lt", name: "LT" },
+      { id: "mt", name: "MT" },
+      { id: "ht", name: "HT" },
+      { id: "ch", name: "CH" },
+      { id: "oh", name: "OH" },
+      { id: "cp", name: "CP" }
+    ];
+
+    const STEPS = 16;
+    const FX_LIST = [
+      "COMPRESSOR", "RING MOD", "DISTORTION", "ROBOT",
+      "ECHO", "REVERB", "GLITCH", "BEAT REPEAT"
+    ];
+
+    // Inharmonic metallic partial ratios (TR-808 inspired + IDM extensions)
+    const METALLIC_RATIOS = [1.0, 1.483, 1.801, 2.546, 2.634, 3.902];
+
+    function createDefaultDNA() {
+      return [
+        // BD: Sub + ultra-sharp pitch snap + distorted tail
+        { pitch: 44, snapHz: 460, fmRatio: 1.414, fmDepth: 0.45, decay: 0.42, grit: 0.65, metal: 0.25 },
+        // SD: Dual FM metallic shell + tight noise burst
+        { pitch: 185, snapHz: 620, fmRatio: 2.31, fmDepth: 0.85, decay: 0.22, grit: 0.60, metal: 0.80 },
+        // LT: Low metallic pipe / FM gong
+        { pitch: 82, snapHz: 340, fmRatio: 1.414, fmDepth: 0.90, decay: 0.34, grit: 0.55, metal: 0.85 },
+        // MT: Mid inharmonic FM bell
+        { pitch: 138, snapHz: 480, fmRatio: 2.756, fmDepth: 0.95, decay: 0.28, grit: 0.55, metal: 0.90 },
+        // HT: High glitch zap / FM rim
+        { pitch: 235, snapHz: 890, fmRatio: 3.141, fmDepth: 1.05, decay: 0.21, grit: 0.60, metal: 0.95 },
+        // CH: Razor 6-osc metallic closed hat
+        { pitch: 310, snapHz: 1400, fmRatio: 1.732, fmDepth: 0.80, decay: 0.055, grit: 0.55, metal: 1.00 },
+        // OH: Shimmering metallic open hat with nonlinear tail
+        { pitch: 295, snapHz: 1100, fmRatio: 1.618, fmDepth: 0.90, decay: 0.36, grit: 0.60, metal: 1.00 },
+        // CP: Multi-transient metallic glitch clap
+        { pitch: 420, snapHz: 1600, fmRatio: 2.414, fmDepth: 0.95, decay: 0.25, grit: 0.70, metal: 0.90 }
+      ];
+    }
+
+    // ─────────────────────────────────────────────
+    // State
+    // ─────────────────────────────────────────────
+    let audioCtx = null;
+    let isPlaying = false;
+    let currentStep = 0;
+    let nextNoteTime = 0;
+    let timerID = null;
+    let tempo = 138;
+    const lookahead = 25;      // ms
+    const scheduleAhead = 0.1; // seconds
+
+    // pattern[channelIndex][step] = 0 (off) | 1 (hit) | 2 (accent)
+    const pattern = CHANNELS.map(() => Array(STEPS).fill(0));
+    const muted = CHANNELS.map(() => false);
+    const soloed = CHANNELS.map(() => false);
+
+    // Per-channel synthesis DNA & FX
+    let voiceDNA = createDefaultDNA();
+    const channelFX = CHANNELS.map(() => ({ name: null, params: {} }));
+
+    // Global synthesis macros (0.0 to 1.5 scale)
+    const macros = {
+      transient: 0.75,
+      metallic: 0.80,
+      grit: 0.65,
+      drift: 0.35,
+      hitDriftEnabled: true
+    };
+
+    // Master Bus Nodes
+    let masterBus = null;
+    let masterSaturation = null;
+    let masterCompressor = null;
+    let masterMakeup = null;
+    let masterLimiter = null;
+    let masterOutGain = null;
+    let masterAnalyser = null;
+    let limiterEnabled = true;
+
+    const masterParams = {
+      compThresh: -18,
+      compRatio: 6,
+      compMakeupDb: 4,
+      limCeilingDb: -1.0,
+      busSat: 0.25,
+      outGain: 0.85
+    };
+
+    // ─────────────────────────────────────────────
+    // UI Construction
+    // ─────────────────────────────────────────────
+    const machineEl = document.getElementById("machine");
+
+    CHANNELS.forEach((ch, ci) => {
+      const row = document.createElement("div");
+      row.className = "channel";
+      row.dataset.channel = ci;
+
+      const label = document.createElement("div");
+      label.className = "channel-label";
+      label.title = "Click to audition & subtly permutate this channel's DNA";
+      label.innerHTML = `
+        <span class="ch-name">${ch.name}</span>
+        <span class="dna" id="dna-${ci}"></span>
+        <span class="fx" id="fx-${ci}"></span>
+      `;
+      label.addEventListener("click", () => {
+        ensureAudio();
+        mutateSingleVoice(ci, 0.35);
+        const src = playVoice(ci, audioCtx.currentTime + 0.005, 1.2);
+        if (src) createEffectChain(channelFX[ci], src, audioCtx.currentTime + 0.005);
+      });
+
+      const btnWrap = document.createElement("div");
+      btnWrap.className = "ch-btns";
+
+      const muteBtn = document.createElement("button");
+      muteBtn.className = "mini-btn";
+      muteBtn.textContent = "M";
+      muteBtn.title = "Mute Channel";
+      muteBtn.addEventListener("click", () => {
+        muted[ci] = !muted[ci];
+        muteBtn.classList.toggle("muted", muted[ci]);
+      });
+
+      const soloBtn = document.createElement("button");
+      soloBtn.className = "mini-btn";
+      soloBtn.textContent = "S";
+      soloBtn.title = "Solo Channel";
+      soloBtn.addEventListener("click", () => {
+        soloed[ci] = !soloed[ci];
+        soloBtn.classList.toggle("soloed", soloed[ci]);
+      });
+
+      btnWrap.append(muteBtn, soloBtn);
+
+      const stepsEl = document.createElement("div");
+      stepsEl.className = "steps";
+
+      for (let s = 0; s < STEPS; s++) {
+        const step = document.createElement("div");
+        step.className = "step";
+        step.dataset.channel = ci;
+        step.dataset.step = s;
+        step.addEventListener("click", () => {
+          // Cycle: 0 -> 1 (Normal) -> 2 (Accent) -> 0
+          pattern[ci][s] = (pattern[ci][s] + 1) % 3;
+          renderStepVisual(step, pattern[ci][s]);
+        });
+        stepsEl.appendChild(step);
+      }
+
+      row.append(label, btnWrap, stepsEl);
+      machineEl.appendChild(row);
+    });
+
+    function renderStepVisual(stepEl, val) {
+      stepEl.classList.toggle("on", val === 1);
+      stepEl.classList.toggle("accent", val === 2);
+    }
+
+    function updateDNALabels() {
+      voiceDNA.forEach((d, ci) => {
+        const el = document.getElementById(`dna-${ci}`);
+        if (el) {
+          el.textContent = `${Math.round(d.pitch)}Hz · FM:${d.fmRatio.toFixed(2)}`;
+        }
+      });
+    }
+    updateDNALabels();
+
+    // ─────────────────────────────────────────────
+    // Audio Engine & Master Bus Compressor / Limiter
+    // ─────────────────────────────────────────────
+    function dbToGain(db) {
+      return Math.pow(10, db / 20);
+    }
+
+    function makeDistortionCurve(driveAmount) {
+      const n = 512;
+      const curve = new Float32Array(n);
+      const k = Math.max(0.01, driveAmount * 90);
+      const norm = Math.tanh(k * 0.04) || 1;
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / (n - 1) - 1;
+        // Asymmetric hard-edge foldback + tanh saturation for metallic crunch
+        const shaped = Math.tanh(x * (1 + k * 0.08)) + 0.12 * Math.sin(x * k * 0.15);
+        curve[i] = Math.max(-1, Math.min(1, shaped / (1.12 * Math.min(1, norm * 1.4))));
+      }
+      return curve;
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        setupMasterBus();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function setupMasterBus() {
+      const ctx = audioCtx;
+
+      // 1. All 8 channels + FX returns sum into masterBus
+      masterBus = ctx.createGain();
+      masterBus.gain.value = 0.85;
+
+      // 2. Subtle harmonic bus saturation before dynamics
+      masterSaturation = ctx.createWaveShaper();
+      masterSaturation.oversample = "2x";
+      masterSaturation.curve = makeDistortionCurve(masterParams.busSat * 0.45);
+
+      // 3. Glue / Punch Master Compressor
+      masterCompressor = ctx.createDynamicsCompressor();
+      masterCompressor.threshold.value = masterParams.compThresh;
+      masterCompressor.knee.value = 6;
+      masterCompressor.ratio.value = masterParams.compRatio;
+      masterCompressor.attack.value = 0.004;
+      masterCompressor.release.value = 0.11;
+
+      // 4. Compressor Makeup Gain
+      masterMakeup = ctx.createGain();
+      masterMakeup.gain.value = dbToGain(masterParams.compMakeupDb);
+
+      // 5. Brickwall Lookahead-style Fast Limiter
+      masterLimiter = ctx.createDynamicsCompressor();
+      masterLimiter.threshold.value = masterParams.limCeilingDb;
+      masterLimiter.knee.value = 0;       // Hard knee for brickwall ceiling
+      masterLimiter.ratio.value = 20;      // Max Web Audio ratio (brickwall)
+      masterLimiter.attack.value = 0.0008; // Sub-millisecond transient catch
+      masterLimiter.release.value = 0.045; // Fast punchy recovery
+
+      // 6. Final Master Output Level & Analyser
+      masterOutGain = ctx.createGain();
+      masterOutGain.gain.value = masterParams.outGain;
+
+      masterAnalyser = ctx.createAnalyser();
+      masterAnalyser.fftSize = 512;
+
+      // Wire Master Chain
+      masterBus.connect(masterSaturation);
+      masterSaturation.connect(masterCompressor);
+      masterCompressor.connect(masterMakeup);
+      updateLimiterRouting();
+      masterOutGain.connect(masterAnalyser);
+      masterAnalyser.connect(ctx.destination);
+    }
+
+    function updateLimiterRouting() {
+      if (!masterMakeup || !masterLimiter || !masterOutGain) return;
+      try {
+        masterMakeup.disconnect();
+        masterLimiter.disconnect();
+      } catch (_) {}
+
+      if (limiterEnabled) {
+        masterMakeup.connect(masterLimiter);
+        masterLimiter.connect(masterOutGain);
+      } else {
+        masterMakeup.connect(masterOutGain);
+      }
+    }
+
+    // Shared Noise Buffer
+    let noiseBuffer = null;
+    function getNoiseBuffer() {
+      if (noiseBuffer) return noiseBuffer;
+      const ctx = ensureAudio();
+      const len = ctx.sampleRate * 1.5;
+      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      return noiseBuffer;
+    }
+
+    // Ultra-sharp transient click generator (2ms-5ms impulse burst)
+    function triggerTransientClick(time, freq, level, destination) {
+      const ctx = ensureAudio();
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, time);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.12), time + 0.009);
+
+      g.gain.setValueAtTime(level, time);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.011);
+
+      osc.connect(g);
+      g.connect(destination);
+      osc.start(time);
+      osc.stop(time + 0.014);
+    }
+
+    // Compute per-hit drifted parameters so consecutive hits permute organically
+    function getEffectiveVoiceParams(ci, accent) {
+      const base = voiceDNA[ci];
+      const driftAmt = macros.hitDriftEnabled ? macros.drift * 0.35 : 0;
+      const r = () => (Math.random() * 2 - 1) * driftAmt;
+
+      return {
+        pitch: Math.max(24, base.pitch * (1 + r() * 0.45)),
+        snapHz: Math.max(120, base.snapHz * (1 + r() * 0.5) * (0.5 + macros.transient * 0.85)),
+        fmRatio: Math.max(0.5, base.fmRatio * (1 + r() * 0.35)),
+        fmDepth: Math.max(0, base.fmDepth * (1 + r() * 0.4) * (0.2 + macros.metallic * 1.25)),
+        decay: Math.max(0.03, base.decay * (1 + r() * 0.35) * (0.7 + macros.grit * 0.45)),
+        grit: Math.min(1.5, Math.max(0.05, base.grit * (1 + r() * 0.3) * (0.25 + macros.grit * 1.25))),
+        metal: Math.min(1.5, Math.max(0, base.metal * (0.2 + macros.metallic * 1.2))),
+        accent
+      };
+    }
+
+    // ─────────────────────────────────────────────
+    // IDM / Glitch Percussion Voices (FM + Transient + Distorted Decay)
+    // ─────────────────────────────────────────────
+    function synthIDMBassDrum(time, p) {
+      const ctx = ensureAudio();
+      const out = ctx.createGain();
+
+      // Sub carrier + FM punch modulator
+      const carrier = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const env = ctx.createGain();
+      const shaper = ctx.createWaveShaper();
+
+      carrier.type = "sine";
+      const startFreq = p.pitch + p.snapHz * (0.6 + macros.transient * 0.9);
+      const snapTime = Math.max(0.018, 0.065 - macros.transient * 0.03);
+      carrier.frequency.setValueAtTime(startFreq, time);
+      carrier.frequency.exponentialRampToValueAtTime(p.pitch * 1.25, time + snapTime);
+      carrier.frequency.exponentialRampToValueAtTime(Math.max(28, p.pitch * 0.78), time + p.decay);
+
+      // FM transient grit on attack
+      mod.type = "triangle";
+      mod.frequency.setValueAtTime(p.pitch * p.fmRatio * 2, time);
+      mod.frequency.exponentialRampToValueAtTime(p.pitch * p.fmRatio, time + 0.05);
+      modGain.gain.setValueAtTime(p.pitch * p.fmDepth * 3.5, time);
+      modGain.gain.exponentialRampToValueAtTime(0.01, time + 0.07);
+
+      // Nonlinear distorted decay tail
+      shaper.curve = makeDistortionCurve(p.grit * 0.95);
+      shaper.oversample = "2x";
+
+      env.gain.setValueAtTime(0.95 * p.accent, time);
+      env.gain.setValueAtTime(0.85 * p.accent, time + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(shaper);
+      shaper.connect(env);
+      env.connect(out);
+
+      // Razor transient click burst
+      triggerTransientClick(time, 2200 + p.snapHz * 2, 0.55 * macros.transient * p.accent, out);
+
+      carrier.start(time);
+      mod.start(time);
+      carrier.stop(time + p.decay + 0.04);
+      mod.stop(time + p.decay + 0.04);
+      return out;
+    }
+
+    function synthIDMSnare(time, p) {
+      const ctx = ensureAudio();
+      const out = ctx.createGain();
+
+      // 1. Inharmonic dual-oscillator FM metallic shell
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const shellEnv = ctx.createGain();
+
+      osc1.type = "triangle";
+      osc2.type = "sawtooth";
+      osc1.frequency.setValueAtTime(p.pitch + p.snapHz * 0.5, time);
+      osc1.frequency.exponentialRampToValueAtTime(p.pitch, time + 0.035);
+
+      osc2.frequency.setValueAtTime(p.pitch * p.fmRatio, time);
+      osc2.frequency.exponentialRampToValueAtTime(p.pitch * p.fmRatio * 0.85, time + 0.045);
+
+      mod.type = "square";
+      mod.frequency.setValueAtTime(p.pitch * 3.17, time);
+      modGain.gain.setValueAtTime(p.pitch * p.fmDepth * 4.5, time);
+      modGain.gain.exponentialRampToValueAtTime(0.1, time + p.decay * 0.7);
+
+      shellEnv.gain.setValueAtTime(0.65 * p.accent, time);
+      shellEnv.gain.exponentialRampToValueAtTime(0.0008, time + p.decay * 0.75);
+
+      mod.connect(modGain);
+      modGain.connect(osc1.frequency);
+      modGain.connect(osc2.frequency);
+      osc1.connect(shellEnv);
+      osc2.connect(shellEnv);
+
+      // 2. Bandpass metallic noise snap
+      const noise = ctx.createBufferSource();
+      noise.buffer = getNoiseBuffer();
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(2400 + p.metal * 1400, time);
+      bp.Q.value = 2.4 + p.metal * 3.0;
+
+      const noiseEnv = ctx.createGain();
+      noiseEnv.gain.setValueAtTime(0.75 * p.accent, time);
+      noiseEnv.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+      noise.connect(bp);
+      bp.connect(noiseEnv);
+
+      // 3. Shared distorted decay shaper
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeDistortionCurve(p.grit * 1.1);
+      shellEnv.connect(shaper);
+      noiseEnv.connect(shaper);
+      shaper.connect(out);
+
+      triggerTransientClick(time, 3600, 0.5 * macros.transient * p.accent, out);
+
+      osc1.start(time);
+      osc2.start(time);
+      mod.start(time);
+      noise.start(time);
+
+      const stopT = time + p.decay + 0.05;
+      osc1.stop(stopT);
+      osc2.stop(stopT);
+      mod.stop(stopT);
+      noise.stop(stopT);
+      return out;
+    }
+
+    function synthIDMMetallicTom(time, p) {
+      const ctx = ensureAudio();
+      const out = ctx.createGain();
+
+      // FM Carrier + Modulator + Sub-octave metallic ring
+      const carrier = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const shaper = ctx.createWaveShaper();
+      const env = ctx.createGain();
+
+      carrier.type = "sine";
+      carrier.frequency.setValueAtTime(p.pitch + p.snapHz * 0.75, time);
+      carrier.frequency.exponentialRampToValueAtTime(p.pitch, time + 0.032);
+      carrier.frequency.exponentialRampToValueAtTime(p.pitch * 0.88, time + p.decay);
+
+      mod.type = "sawtooth";
+      mod.frequency.setValueAtTime(p.pitch * p.fmRatio, time);
+      modGain.gain.setValueAtTime(p.pitch * p.fmDepth * 5.2, time);
+      modGain.gain.exponentialRampToValueAtTime(p.pitch * p.fmDepth * 0.35, time + p.decay);
+
+      shaper.curve = makeDistortionCurve(p.grit * 0.95);
+
+      env.gain.setValueAtTime(0.78 * p.accent, time);
+      env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(shaper);
+      shaper.connect(env);
+      env.connect(out);
+
+      triggerTransientClick(time, p.pitch * 9, 0.45 * macros.transient * p.accent, out);
+
+      carrier.start(time);
+      mod.start(time);
+      carrier.stop(time + p.decay + 0.04);
+      mod.stop(time + p.decay + 0.04);
+      return out;
+    }
+
+    function synthIDMMetallicHat(time, p, isOpen) {
+      const ctx = ensureAudio();
+      const out = ctx.createGain();
+      const metalSum = ctx.createGain();
+
+      // 6-Oscillator inharmonic square/pulse bank for intense metallic shimmer
+      METALLIC_RATIOS.forEach((ratio, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = idx % 2 === 0 ? "square" : "sawtooth";
+        const f = p.pitch * ratio * (1 + (idx * 0.017 * p.metal));
+        osc.frequency.setValueAtTime(f * 1.18, time);
+        osc.frequency.exponentialRampToValueAtTime(f, time + 0.012);
+        osc.connect(metalSum);
+        osc.start(time);
+        osc.stop(time + p.decay + 0.04);
+      });
+
+      // Blend filtered noise for sizzle
+      const noise = ctx.createBufferSource();
+      noise.buffer = getNoiseBuffer();
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.45;
+      noise.connect(noiseGain);
+      noiseGain.connect(metalSum);
+      noise.start(time);
+      noise.stop(time + p.decay + 0.04);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = isOpen ? 6800 : 8400;
+      bp.Q.value = 1.6 + p.metal * 2.2;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = isOpen ? 4800 : 6200;
+
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeDistortionCurve(p.grit * 1.15);
+
+      const env = ctx.createGain();
+      const peak = (isOpen ? 0.34 : 0.42) * p.accent;
+      env.gain.setValueAtTime(peak, time);
+      env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+      metalSum.gain.value = 0.22;
+      metalSum.connect(bp);
+      bp.connect(hp);
+      hp.connect(shaper);
+      shaper.connect(env);
+      env.connect(out);
+
+      return out;
+    }
+
+    function synthIDMClap(time, p) {
+      const ctx = ensureAudio();
+      const out = ctx.createGain();
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = getNoiseBuffer();
+
+      // Add metallic FM ring component into the clap burst
+      const metalOsc = ctx.createOscillator();
+      metalOsc.type = "square";
+      metalOsc.frequency.value = p.pitch * p.fmRatio;
+      const metalGain = ctx.createGain();
+      metalGain.gain.value = 0.35 * p.metal;
+
+      const mix = ctx.createGain();
+      noise.connect(mix);
+      metalOsc.connect(metalGain);
+      metalGain.connect(mix);
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(1450 + p.metal * 600, time);
+      bp.Q.value = 2.6;
+
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeDistortionCurve(p.grit * 1.2);
+
+      // 4 ultra-sharp transient micro-bursts + distorted decay tail
+      const env = ctx.createGain();
+      const burstSpacing = Math.max(0.006, 0.013 - macros.transient * 0.005);
+      env.gain.setValueAtTime(0.001, time);
+      for (let b = 0; b < 4; b++) {
+        const bt = time + b * burstSpacing;
+        env.gain.setValueAtTime(0.75 * p.accent, bt);
+        env.gain.exponentialRampToValueAtTime(0.12 * p.accent, bt + burstSpacing * 0.75);
+      }
+      const tailStart = time + 4 * burstSpacing;
+      env.gain.setValueAtTime(0.65 * p.accent, tailStart);
+      env.gain.exponentialRampToValueAtTime(0.0008, tailStart + p.decay);
+
+      mix.connect(bp);
+      bp.connect(shaper);
+      shaper.connect(env);
+      env.connect(out);
+
+      noise.start(time);
+      metalOsc.start(time);
+      const stopT = tailStart + p.decay + 0.04;
+      noise.stop(stopT);
+      metalOsc.stop(stopT);
+      return out;
+    }
+
+    function playVoice(ci, time, accent = 1) {
+      const ch = CHANNELS[ci];
+      const p = getEffectiveVoiceParams(ci, accent);
+      switch (ch.id) {
+        case "bd": return synthIDMBassDrum(time, p);
+        case "sd": return synthIDMSnare(time, p);
+        case "lt":
+        case "mt":
+        case "ht": return synthIDMMetallicTom(time, p);
+        case "ch": return synthIDMMetallicHat(time, p, false);
+        case "oh": return synthIDMMetallicHat(time, p, true);
+        case "cp": return synthIDMClap(time, p);
+        default: return null;
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Per-Channel Effect Processors -> Routed to Master Bus
+    // ─────────────────────────────────────────────
+    function createEffectChain(fx, source, time) {
+      const ctx = ensureAudio();
+      const target = masterBus || ctx.destination;
+
+      if (!fx || !fx.name) {
+        source.connect(target);
+        return;
+      }
+
+      switch (fx.name) {
+        case "COMPRESSOR": {
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = fx.params.threshold ?? -26;
+          comp.knee.value = 8;
+          comp.ratio.value = fx.params.ratio ?? 10;
+          comp.attack.value = 0.002;
+          comp.release.value = 0.12;
+          source.connect(comp);
+          comp.connect(target);
+          break;
+        }
+        case "RING MOD": {
+          const mod = ctx.createOscillator();
+          const modGain = ctx.createGain();
+          const mult = ctx.createGain();
+          mod.type = "sawtooth";
+          mod.frequency.value = fx.params.freq ?? 110;
+          modGain.gain.value = 0.75;
+          mod.connect(modGain);
+          modGain.connect(mult.gain);
+          source.connect(mult);
+          mult.connect(target);
+          mod.start(time);
+          mod.stop(time + 0.9);
+          break;
+        }
+        case "DISTORTION": {
+          const shaper = ctx.createWaveShaper();
+          shaper.curve = makeDistortionCurve((fx.params.amount ?? 50) / 55);
+          shaper.oversample = "2x";
+          const gain = ctx.createGain();
+          gain.gain.value = 0.55;
+          source.connect(shaper);
+          shaper.connect(gain);
+          gain.connect(target);
+          break;
+        }
+        case "ROBOT": {
+          const shaper = ctx.createWaveShaper();
+          const bits = fx.params.bits ?? 4;
+          const steps = Math.pow(2, bits);
+          const curve = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const x = (i * 2) / 255 - 1;
+            curve[i] = Math.round(x * steps) / steps;
+          }
+          shaper.curve = curve;
+          const lp = ctx.createBiquadFilter();
+          lp.type = "bandpass";
+          lp.frequency.value = fx.params.cutoff ?? 1600;
+          lp.Q.value = 3.0;
+          source.connect(shaper);
+          shaper.connect(lp);
+          lp.connect(target);
+          break;
+        }
+        case "ECHO": {
+          const delay = ctx.createDelay(1.0);
+          const feedback = ctx.createGain();
+          const wet = ctx.createGain();
+          delay.delayTime.value = fx.params.time ?? 0.14;
+          feedback.gain.value = fx.params.fb ?? 0.42;
+          wet.gain.value = 0.5;
+          source.connect(target);
+          source.connect(delay);
+          delay.connect(feedback);
+          feedback.connect(delay);
+          delay.connect(wet);
+          wet.connect(target);
+          break;
+        }
+        case "REVERB": {
+          [0.023, 0.041, 0.067, 0.089].forEach(t => {
+            const d = ctx.createDelay(0.5);
+            d.delayTime.value = t + (fx.params.size ?? 0.08);
+            const g = ctx.createGain();
+            g.gain.value = 0.24;
+            source.connect(d);
+            d.connect(g);
+            g.connect(target);
+          });
+          source.connect(target);
+          break;
+        }
+        case "GLITCH": {
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(1, time);
+          [0.016, 0.032, 0.048, 0.068].forEach(c => {
+            gain.gain.setValueAtTime(0, time + c);
+            gain.gain.setValueAtTime(1.15, time + c + 0.007);
+          });
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.26);
+          source.connect(gain);
+          gain.connect(target);
+          break;
+        }
+        case "BEAT REPEAT": {
+          source.connect(target);
+          const interval = fx.params.interval ?? 0.075;
+          [1, 2, 3].forEach(multIdx => {
+            const d = ctx.createDelay(0.5);
+            d.delayTime.value = interval * multIdx;
+            const g = ctx.createGain();
+            g.gain.value = 0.55 / multIdx;
+            source.connect(d);
+            d.connect(g);
+            g.connect(target);
+          });
+          break;
+        }
+        default:
+          source.connect(target);
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Precise Lookahead Scheduler + Audio-Synced Playhead
+    // ─────────────────────────────────────────────
+    function scheduleNote(stepNumber, time) {
+      const anySolo = soloed.some(Boolean);
+      CHANNELS.forEach((ch, ci) => {
+        const stepVal = pattern[ci][stepNumber];
+        const audible = anySolo ? soloed[ci] : !muted[ci];
+        if (stepVal > 0 && audible) {
+          const accent = stepVal === 2 ? 1.45 : 1.0;
+          const source = playVoice(ci, time, accent);
+          if (source) {
+            createEffectChain(channelFX[ci], source, time);
+          }
+        }
+      });
+
+      // Schedule playhead LED highlight to match exact audio output time
+      const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+      setTimeout(() => {
+        if (isPlaying) updatePlayhead(stepNumber);
+      }, delayMs);
+    }
+
+    function nextNote() {
+      const secondsPerBeat = 60.0 / tempo;
+      const secondsPerStep = secondsPerBeat / 4; // 16th notes
+      nextNoteTime += secondsPerStep;
+      currentStep = (currentStep + 1) % STEPS;
+    }
+
+    function scheduler() {
+      while (nextNoteTime < audioCtx.currentTime + scheduleAhead) {
+        scheduleNote(currentStep, nextNoteTime);
+        nextNote();
+      }
+      timerID = setTimeout(scheduler, lookahead);
+    }
+
+    function updatePlayhead(step) {
+      document.querySelectorAll(".step.playhead").forEach(el => {
+        el.classList.remove("playhead");
+      });
+      document.querySelectorAll(`.step[data-step="${step}"]`).forEach(el => {
+        el.classList.add("playhead");
+      });
+    }
+
+    // ─────────────────────────────────────────────
+    // Transport
+    // ─────────────────────────────────────────────
+    function play() {
+      ensureAudio();
+      if (isPlaying) return;
+      isPlaying = true;
+      currentStep = 0;
+      nextNoteTime = audioCtx.currentTime + 0.04;
+      document.getElementById("btn-play").classList.add("active");
+      scheduler();
+    }
+
+    function stop() {
+      isPlaying = false;
+      clearTimeout(timerID);
+      document.getElementById("btn-play").classList.remove("active");
+      document.querySelectorAll(".step.playhead").forEach(el => {
+        el.classList.remove("playhead");
+      });
+    }
+
+    function clearPattern() {
+      pattern.forEach(row => row.fill(0));
+      document.querySelectorAll(".step").forEach(el => {
+        el.classList.remove("on", "accent");
+      });
+    }
+
+    // ─────────────────────────────────────────────
+    // Sound Permutation & IDM Randomizers
+    // ─────────────────────────────────────────────
+    function mutateSingleVoice(ci, intensity = 1.0) {
+      const d = voiceDNA[ci];
+      const jitter = (val, pct) => val * (1 + (Math.random() * 2 - 1) * pct * intensity);
+
+      // Pitch ranges tailored per instrument role so BD stays subby while hats/toms go metallic
+      const pitchBounds = [
+        [32, 68],     // BD
+        [135, 310],   // SD
+        [60, 140],    // LT
+        [105, 240],   // MT
+        [180, 420],   // HT
+        [210, 520],   // CH
+        [190, 480],   // OH
+        [280, 680]    // CP
+      ][ci];
+
+      d.pitch = Math.min(pitchBounds[1], Math.max(pitchBounds[0], jitter(d.pitch, 0.35)));
+      d.snapHz = Math.min(2200, Math.max(180, jitter(d.snapHz, 0.45)));
+      d.fmRatio = +(Math.min(5.5, Math.max(1.1, jitter(d.fmRatio, 0.45)))).toFixed(3);
+      d.fmDepth = Math.min(1.4, Math.max(0.25, jitter(d.fmDepth, 0.4)));
+      d.grit = Math.min(1.3, Math.max(0.2, jitter(d.grit, 0.4)));
+      d.metal = Math.min(1.4, Math.max(0.3, jitter(d.metal, 0.35)));
+
+      if (ci === 5) {
+        // Keep CH crisp
+        d.decay = Math.min(0.11, Math.max(0.03, jitter(d.decay, 0.35)));
+      } else {
+        d.decay = Math.min(0.65, Math.max(0.12, jitter(d.decay, 0.35)));
+      }
+      updateDNALabels();
+    }
+
+    function permutateAllVoices() {
+      CHANNELS.forEach((_, ci) => mutateSingleVoice(ci, 1.0));
+      document.getElementById("fx-info").textContent =
+        "VOICES PERMUTATED → Carrier pitch, FM ratios, metallic detune & transient snap mutated";
+    }
+
+    function permutatePattern() {
+      CHANNELS.forEach((ch, ci) => {
+        const density = ci === 0 ? 0.28 : ci === 5 ? 0.55 : 0.24;
+        for (let s = 0; s < STEPS; s++) {
+          if (Math.random() < density) {
+            pattern[ci][s] = Math.random() < 0.28 ? 2 : 1;
+          } else {
+            pattern[ci][s] = 0;
+          }
+        }
+      });
+      // Ensure downbeat punch
+      pattern[0][0] = 2;
+      syncPatternDOM();
+      document.getElementById("fx-info").textContent =
+        "PATTERN PERMUTATED → Syncopated IDM triggers & accents generated";
+    }
+
+    function randomizeFX() {
+      const applied = [];
+      CHANNELS.forEach((ch, ci) => {
+        if (Math.random() < 0.72) {
+          const name = FX_LIST[Math.floor(Math.random() * FX_LIST.length)];
+          const params = {};
+          switch (name) {
+            case "COMPRESSOR":
+              params.threshold = -20 - Math.random() * 16;
+              params.ratio = 6 + Math.random() * 12;
+              break;
+            case "RING MOD":
+              params.freq = 55 + Math.random() * 260;
+              break;
+            case "DISTORTION":
+              params.amount = 30 + Math.random() * 65;
+              break;
+            case "ROBOT":
+              params.bits = 3 + Math.floor(Math.random() * 4);
+              params.cutoff = 900 + Math.random() * 2400;
+              break;
+            case "ECHO":
+              params.time = 0.07 + Math.random() * 0.2;
+              params.fb = 0.25 + Math.random() * 0.4;
+              break;
+            case "REVERB":
+              params.size = 0.04 + Math.random() * 0.16;
+              break;
+            case "GLITCH":
+              params.len = 0.015 + Math.random() * 0.05;
+              break;
+            case "BEAT REPEAT":
+              params.interval = 0.05 + Math.random() * 0.09;
+              break;
+          }
+          channelFX[ci] = { name, params };
+          document.getElementById(`fx-${ci}`).textContent = name;
+          applied.push(`${ch.name}:${name}`);
+        } else {
+          channelFX[ci] = { name: null, params: {} };
+          document.getElementById(`fx-${ci}`).textContent = "";
+        }
+      });
+      return applied;
+    }
+
+    function idmFullRandomizer() {
+      permutateAllVoices();
+      const applied = randomizeFX();
+      document.getElementById("fx-info").textContent =
+        applied.length
+          ? "IDM MUTATION → Voices warped + FX: " + applied.join(" · ")
+          : "IDM MUTATION → Voices warped (dry bus)";
+    }
+
+    function resetFX() {
+      CHANNELS.forEach((_, ci) => {
+        channelFX[ci] = { name: null, params: {} };
+        document.getElementById(`fx-${ci}`).textContent = "";
+      });
+      document.getElementById("fx-info").textContent = "Channel FX cleared";
+    }
+
+    function resetAllDNAAndFX() {
+      voiceDNA = createDefaultDNA();
+      updateDNALabels();
+      resetFX();
+      document.getElementById("fx-info").textContent = "Synthesis DNA & Channel FX reset to factory IDM-808";
+    }
+
+    function syncPatternDOM() {
+      document.querySelectorAll(".step").forEach(el => {
+        const ci = +el.dataset.channel;
+        const s = +el.dataset.step;
+        renderStepVisual(el, pattern[ci][s]);
+      });
+    }
+
+    // ─────────────────────────────────────────────
+    // Live Gain Reduction & Master Peak Meter Loop
+    // ─────────────────────────────────────────────
+    const meterData = new Float32Array(512);
+    function updateMeters() {
+      if (audioCtx && masterCompressor && masterAnalyser) {
+        // 1. Compressor Gain Reduction (negative dB)
+        const compGR = Math.abs(Math.min(0, masterCompressor.reduction || 0));
+        const compPct = Math.min(100, (compGR / 24) * 100);
+        document.getElementById("meter-comp-bar").style.width = `${compPct}%`;
+        document.getElementById("meter-comp-text").textContent = `-${compGR.toFixed(1)} dB`;
+
+        // 2. Brickwall Limiter Gain Reduction
+        const limGR = limiterEnabled ? Math.abs(Math.min(0, masterLimiter.reduction || 0)) : 0;
+        const limPct = Math.min(100, (limGR / 18) * 100);
+        document.getElementById("meter-lim-bar").style.width = `${limPct}%`;
+        document.getElementById("meter-lim-text").textContent = limiterEnabled
+          ? `-${limGR.toFixed(1)} dB`
+          : "BYPASS";
+
+        // 3. Master Output Peak Level
+        masterAnalyser.getFloatTimeDomainData(meterData);
+        let peak = 0;
+        for (let i = 0; i < meterData.length; i++) {
+          const abs = Math.abs(meterData[i]);
+          if (abs > peak) peak = abs;
+        }
+        const peakDb = peak > 0.0001 ? 20 * Math.log10(peak) : -60;
+        const peakPct = Math.max(0, Math.min(100, ((peakDb + 48) / 48) * 100));
+        const peakBar = document.getElementById("meter-peak-bar");
+        peakBar.style.width = `${peakPct}%`;
+        peakBar.style.background = peakDb > -0.5 ? "var(--alert)" : "var(--fg)";
+        document.getElementById("meter-peak-text").textContent =
+          peakDb <= -59 ? "-inf dB" : `${peakDb.toFixed(1)} dB`;
+      }
+      requestAnimationFrame(updateMeters);
+    }
+    requestAnimationFrame(updateMeters);
+
+    // ─────────────────────────────────────────────
+    // UI Event Bindings
+    // ─────────────────────────────────────────────
+    document.getElementById("btn-play").addEventListener("click", play);
+    document.getElementById("btn-stop").addEventListener("click", stop);
+    document.getElementById("btn-clear").addEventListener("click", clearPattern);
+    document.getElementById("btn-idm-rand").addEventListener("click", idmFullRandomizer);
+    document.getElementById("btn-reset-all").addEventListener("click", resetAllDNAAndFX);
+    document.getElementById("btn-perm-voices").addEventListener("click", permutateAllVoices);
+    document.getElementById("btn-perm-pattern").addEventListener("click", permutatePattern);
+    document.getElementById("btn-reset-fx").addEventListener("click", resetFX);
+
+    const driftBtn = document.getElementById("btn-toggle-drift");
+    driftBtn.addEventListener("click", () => {
+      macros.hitDriftEnabled = !macros.hitDriftEnabled;
+      driftBtn.classList.toggle("active", macros.hitDriftEnabled);
+      driftBtn.textContent = `Hit Drift: ${macros.hitDriftEnabled ? "ON" : "OFF"}`;
+      document.getElementById("drift-status").textContent =
+        `HIT DRIFT: ${macros.hitDriftEnabled ? "ON" : "OFF"}`;
+    });
+
+    // Tempo
+    const tempoSlider = document.getElementById("tempo");
+    const bpmDisplay = document.getElementById("bpm-display");
+    tempoSlider.addEventListener("input", () => {
+      tempo = parseInt(tempoSlider.value, 10);
+      bpmDisplay.textContent = tempo;
+    });
+
+    // Synthesis Macro Sliders
+    document.getElementById("macro-transient").addEventListener("input", (e) => {
+      macros.transient = e.target.value / 100;
+      document.getElementById("val-transient").textContent = `${e.target.value}%`;
+    });
+    document.getElementById("macro-metallic").addEventListener("input", (e) => {
+      macros.metallic = e.target.value / 100;
+      document.getElementById("val-metallic").textContent = `${e.target.value}%`;
+    });
+    document.getElementById("macro-grit").addEventListener("input", (e) => {
+      macros.grit = e.target.value / 100;
+      document.getElementById("val-grit").textContent = `${e.target.value}%`;
+    });
+    document.getElementById("macro-drift").addEventListener("input", (e) => {
+      macros.drift = e.target.value / 100;
+      document.getElementById("val-drift").textContent = `${e.target.value}%`;
+    });
+
+    // Master Bus Compressor & Brickwall Limiter Controls
+    function updateCompSummary() {
+      document.getElementById("comp-summary").textContent =
+        `${masterParams.compThresh}dB / ${masterParams.compRatio}:1`;
+    }
+
+    document.getElementById("comp-thresh").addEventListener("input", (e) => {
+      masterParams.compThresh = parseFloat(e.target.value);
+      document.getElementById("val-comp-thresh").textContent = `${masterParams.compThresh} dB`;
+      updateCompSummary();
+      if (masterCompressor) masterCompressor.threshold.setTargetAtTime(masterParams.compThresh, audioCtx.currentTime, 0.01);
+    });
+
+    document.getElementById("comp-ratio").addEventListener("input", (e) => {
+      masterParams.compRatio = parseFloat(e.target.value);
+      document.getElementById("val-comp-ratio").textContent = `${masterParams.compRatio.toFixed(1)} : 1`;
+      updateCompSummary();
+      if (masterCompressor) masterCompressor.ratio.setTargetAtTime(masterParams.compRatio, audioCtx.currentTime, 0.01);
+    });
+
+    document.getElementById("comp-makeup").addEventListener("input", (e) => {
+      masterParams.compMakeupDb = parseFloat(e.target.value);
+      document.getElementById("val-comp-makeup").textContent = `+${masterParams.compMakeupDb.toFixed(1)} dB`;
+      if (masterMakeup) masterMakeup.gain.setTargetAtTime(dbToGain(masterParams.compMakeupDb), audioCtx.currentTime, 0.01);
+    });
+
+    document.getElementById("lim-ceil").addEventListener("input", (e) => {
+      masterParams.limCeilingDb = parseFloat(e.target.value);
+      document.getElementById("val-lim-ceil").textContent = `${masterParams.limCeilingDb.toFixed(1)} dB`;
+      document.getElementById("limiter-status").textContent = limiterEnabled
+        ? `LIMITER: ACTIVE (${masterParams.limCeilingDb.toFixed(1)} dB)`
+        : "LIMITER: BYPASSED";
+      if (masterLimiter) masterLimiter.threshold.setTargetAtTime(masterParams.limCeilingDb, audioCtx.currentTime, 0.01);
+    });
+
+    document.getElementById("bus-sat").addEventListener("input", (e) => {
+      masterParams.busSat = parseFloat(e.target.value) / 100;
+      document.getElementById("val-bus-sat").textContent = `${e.target.value}%`;
+      if (masterSaturation) masterSaturation.curve = makeDistortionCurve(masterParams.busSat * 0.45);
+    });
+
+    document.getElementById("master-out").addEventListener("input", (e) => {
+      masterParams.outGain = parseFloat(e.target.value) / 100;
+      document.getElementById("val-master-out").textContent = `${e.target.value}%`;
+      if (masterOutGain) masterOutGain.gain.setTargetAtTime(masterParams.outGain, audioCtx.currentTime, 0.01);
+    });
+
+    const limToggleBtn = document.getElementById("btn-limiter-toggle");
+    limToggleBtn.addEventListener("click", () => {
+      limiterEnabled = !limiterEnabled;
+      limToggleBtn.classList.toggle("active", limiterEnabled);
+      limToggleBtn.textContent = limiterEnabled ? "ON" : "OFF";
+      document.getElementById("limiter-status").textContent = limiterEnabled
+        ? `LIMITER: ACTIVE (${masterParams.limCeilingDb.toFixed(1)} dB)`
+        : "LIMITER: BYPASSED";
+      updateLimiterRouting();
+    });
+
+    // Color Layout / Theme Switcher (Acid Yellow vs Zombie Red)
+    const themeYellowBtn = document.getElementById("theme-yellow");
+    const themeRedBtn = document.getElementById("theme-red");
+
+    function setTheme(theme) {
+      if (theme === "red") {
+        document.documentElement.setAttribute("data-theme", "red");
+        themeRedBtn.classList.add("active");
+        themeYellowBtn.classList.remove("active");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        themeYellowBtn.classList.add("active");
+        themeRedBtn.classList.remove("active");
+      }
+    }
+
+    themeYellowBtn.addEventListener("click", () => setTheme("yellow"));
+    themeRedBtn.addEventListener("click", () => setTheme("red"));
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        isPlaying ? stop() : play();
+      }
+    });
+
+    // Seed an IDM/Glitch breakbeat pattern with accents (2) & normal hits (1)
+    (function seedIDMPattern() {
+      // BD: syncopated sub kicks with accented downbeats
+      pattern[0][0] = 2; pattern[0][3] = 1; pattern[0][6] = 1; pattern[0][10] = 2; pattern[0][14] = 1;
+      // SD: sharp metallic backbeat + glitch ghost
+      pattern[1][4] = 2; pattern[1][11] = 1; pattern[1][12] = 2; pattern[1][15] = 1;
+      // LT / MT / HT: FM metallic polyrhythm
+      pattern[2][2] = 1; pattern[2][9] = 2;
+      pattern[3][5] = 1; pattern[3][13] = 2;
+      pattern[4][7] = 2; pattern[4][14] = 1;
+      // CH: rapid ratchet hats
+      [0, 1, 2, 4, 6, 8, 9, 10, 12, 13, 14, 15].forEach((s, idx) => {
+        pattern[5][s] = idx % 3 === 0 ? 2 : 1;
+      });
+      // OH & CP: accented metallic bursts
+      pattern[6][6] = 1; pattern[6][14] = 2;
+      pattern[7][4] = 1; pattern[7][12] = 2;
+
+      syncPatternDOM();
+    })();
+  </script>
+</body>
+</html>
